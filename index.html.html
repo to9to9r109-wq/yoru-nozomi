@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>こちらを覗くナニカ — 第1章 夜見ヶ丘</title>
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030506;font-family:ui-monospace,monospace;color:#e8e8e8;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(0,0,0,.78) 100%);z-index:3}
+#grain{position:fixed;inset:0;pointer-events:none;z-index:4;opacity:.13;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");mix-blend-mode:screen}
+#scanlines{position:fixed;inset:0;pointer-events:none;z-index:5;background:repeating-linear-gradient(to bottom,transparent 0px,rgba(0,0,0,.12) 1px,transparent 3px);opacity:.32}
+#hud{position:fixed;z-index:8;top:env(safe-area-inset-top,10px);left:12px;right:12px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 1px 5px #000}
+#chapter{font-size:11px;letter-spacing:.18em;color:#c9c9c9}
+#status{font-size:11px;text-align:right;color:#aaa;line-height:1.6}
+#message{position:fixed;z-index:9;left:50%;top:18%;transform:translateX(-50%);width:min(88%,560px);text-align:center;font-size:clamp(13px,2.6vw,18px);line-height:1.8;color:#eee;text-shadow:0 2px 8px #000;pointer-events:none;opacity:0;transition:opacity .35s}
+#subtitle{position:fixed;z-index:9;left:8%;right:8%;bottom:19%;text-align:center;font-size:clamp(14px,3vw,19px);line-height:1.8;text-shadow:0 2px 8px #000;pointer-events:none}
+#prompt{position:fixed;z-index:9;left:50%;bottom:26%;transform:translateX(-50%);font-size:12px;letter-spacing:.08em;color:#eee;background:rgba(0,0,0,.55);padding:8px 13px;border:1px solid #777;display:none}
+#crosshair{position:fixed;z-index:7;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(255,255,255,.65);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#touch{position:fixed;z-index:10;inset:0;pointer-events:none}
+#stickArea{position:absolute;left:18px;bottom:calc(22px + env(safe-area-inset-bottom));width:132px;height:132px;border:1px solid rgba(255,255,255,.24);border-radius:50%;background:rgba(0,0,0,.18);pointer-events:auto}
+#stick{position:absolute;width:54px;height:54px;left:38px;top:38px;border-radius:50%;background:rgba(220,220,220,.2);border:1px solid rgba(255,255,255,.5)}
+#lookArea{position:absolute;right:0;top:20%;width:52%;height:65%;pointer-events:auto}
+.action{position:absolute;right:18px;bottom:calc(28px + env(safe-area-inset-bottom));width:66px;height:66px;border-radius:50%;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.45);color:#fff;font:12px ui-monospace,monospace;pointer-events:auto}
+#run{right:94px;bottom:calc(42px + env(safe-area-inset-bottom));width:54px;height:54px}
+#menu{position:fixed;z-index:20;inset:0;background:radial-gradient(ellipse,#172025 0%,#050708 70%);display:flex;align-items:center;justify-content:center;padding:24px;text-align:center}
+.panel{max-width:620px;width:100%;border:1px solid #596064;background:rgba(0,0,0,.72);padding:clamp(20px,5vw,42px);box-shadow:0 0 50px #000}
+.kicker{font-size:11px;letter-spacing:.35em;color:#a3a9aa}
+h1{font-size:clamp(30px,7vw,58px);font-weight:500;letter-spacing:.08em;margin:18px 0 8px}
+.red{color:#a53a3a}
+.lead{font-size:13px;line-height:2;color:#bfc3c4}
+.start{margin-top:24px;border:1px solid #aaa;background:#d8d8d8;color:#080909;padding:13px 28px;font: bold 14px ui-monospace,monospace;letter-spacing:.12em}
+.small{font-size:10px;color:#777;margin-top:16px;line-height:1.8}
+#document{position:fixed;z-index:30;inset:0;background:rgba(0,0,0,.88);display:none;align-items:center;justify-content:center;padding:20px}
+#docbox{max-width:560px;width:100%;border:1px solid #777;background:#111;padding:24px;line-height:1.9;white-space:pre-line}
+#docbox h2{font-size:16px;font-weight:500;color:#d5d5d5}
+#closeDoc{float:right;background:#ddd;color:#111;border:0;padding:7px 12px}
+#end{position:fixed;z-index:40;inset:0;background:#030303;display:none;align-items:center;justify-content:center;text-align:center;padding:24px}
+#end h2{font-size:clamp(24px,6vw,44px);font-weight:400;letter-spacing:.15em}
+#lowpoly{position:fixed;z-index:6;inset:0;pointer-events:none;opacity:0;background:repeating-linear-gradient(0deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),linear-gradient(90deg,rgba(255,0,0,.08),transparent 25%,rgba(0,80,255,.08));mix-blend-mode:screen;transition:opacity .2s}
+body.encounter #grain{opacity:.38}
+body.encounter #scanlines{opacity:.8}
+body.encounter #lowpoly{opacity:.9}
+@media (orientation:portrait){#rotate{display:flex}}
+#rotate{display:none;position:fixed;z-index:50;inset:0;background:#050607;align-items:center;justify-content:center;text-align:center;padding:30px;font-size:14px;line-height:2}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div><div id="grain"></div><div id="scanlines"></div><div id="lowpoly"></div>
+<div id="hud"><div><div id="chapter">CHAPTER 01 / 夜見ヶ丘</div><div id="objective">目的：集落を調査する</div></div><div id="status">SAN 100<br>認識度 0<br>侵食度 0</div></div>
+<div id="crosshair"></div><div id="message"></div><div id="subtitle"></div><div id="prompt"></div>
+<div id="touch"><div id="stickArea"><div id="stick"></div></div><div id="lookArea"></div><button class="action" id="act">調べる</button><button class="action" id="run">走る</button></div>
+<div id="menu"><div class="panel"><div class="kicker">ANALOG HORROR / FIRST PERSON</div><h1>こちらを覗く<br><span class="red">ナニカ</span></h1><div class="lead">第1章　夜見ヶ丘<br><br>1998年8月17日、午後8時43分。<br>あなたは、住民全員が消えた集落に到着した。</div><button class="start" id="start">調査を開始する</button><div class="small">iPhone：横向きでプレイしてください。左スティックで移動、右側スワイプで視点操作。<br>画面右下のボタンで調べる／走る。音声を有効にすると演出を楽しめます。</div></div></div>
+<div id="document"><div id="docbox"><button id="closeDoc">閉じる</button><h2 id="docTitle"></h2><div id="docText"></div></div></div>
+<div id="end"><div><div class="kicker">CHAPTER 01 COMPLETE</div><h2>夜見ヶ丘からの脱出</h2><p class="lead">だが、窓の向こうでは<br>まだ何かがこちらを見ている。</p><button class="start" onclick="location.reload()">最初から</button></div></div>
+<div id="rotate">端末を横向きにしてプレイしてください。</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+let scene,camera,renderer,clock,player, yaw=0,pitch=0,started=false,move={x:0,y:0},lookTouch=null,joyTouch=null,running=false;
+let san=100,recognition=0,corruption=0,diary=false,tape=false,report=false,firstSeen=false,encounter=0,monster=null,monsterActive=false,monsterTimer=0,worldObjects=[],interactables=[];
+const msg=(t,ms=4000)=>{const e=$('message');e.textContent=t;e.style.opacity=1;clearTimeout(msg.timer);msg.timer=setTimeout(()=>e.style.opacity=0,ms)};
+const subtitle=(t,ms=4000)=>{const e=$('subtitle');e.textContent=t;clearTimeout(subtitle.timer);subtitle.timer=setTimeout(()=>e.textContent='',ms)};
+const status=()=>{$('status').innerHTML=`SAN ${san}<br>認識度 ${recognition}<br>侵食度 ${corruption}`};
+const objective= t=>$('objective').textContent='目的：'+t;
+function openDoc(title,text){$('docTitle').textContent=title;$('docText').textContent=text;$('document').style.display='flex';}
+$('closeDoc').onclick=()=>{$('document').style.display='none'};
+function mat(color,rough=1){return new THREE.MeshStandardMaterial({color,roughness:rough});}
+function box(w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);scene.add(o);worldObjects.push(o);return o;}
+function addLight(x,y,z,intensity=1,range=12,color=0xffd7a0){const l=new THREE.PointLight(color,intensity,range);l.position.set(x,y,z);scene.add(l);return l;}
+function buildHouse(x,z,rot=0){
+ const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=rot;scene.add(g);
+ const wall=mat(0x393b38),roof=mat(0x171a1b),wood=mat(0x292725);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(5,3.2,4.2),wall);body.position.y=1.6;g.add(body);
+ const r=new THREE.Mesh(new THREE.ConeGeometry(3.9,1.8,4),roof);r.position.set(0,4,0);r.rotation.y=Math.PI/4;g.add(r);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(.9,2,.08),wood);door.position.set(0,1,-2.14);g.add(door);
+ for(let i=-1;i<=1;i+=2){const win=new THREE.Mesh(new THREE.BoxGeometry(1,.9,.08),mat(0x090e12));win.position.set(i*1.55,2.1,-2.15);g.add(win);}
+ const windowGlow=new THREE.PointLight(0x9da8aa,.16,4);windowGlow.position.set(0,2.3,-2.8);g.add(windowGlow);
+ return g;
+}
+function makeMonster(){
+ const g=new THREE.Group();
+ const skin=mat(0xb9b9ad,.95),black= new THREE.MeshBasicMaterial({color:0x020203});
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.48,8,6),skin);head.scale.set(.85,1.22,.48);head.position.y=2.1;g.add(head);
+ const eye1=new THREE.Mesh(new THREE.SphereGeometry(.17,8,6),black);eye1.scale.set(1,1.2,.4);eye1.position.set(-.2,2.2,-.405);g.add(eye1);
+ const eye2=eye1.clone();eye2.position.x=.2;g.add(eye2);
+ const body=new THREE.Mesh(new THREE.ConeGeometry(.55,2.2,5),mat(0x151617));body.position.y=.85;body.scale.set(1,1,.65);g.add(body);
+ g.userData.head=head;return g;
+}
+function init(){
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x080c10);scene.fog=new THREE.FogExp2(0x080c10,.035);
+ camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.08,120);
+ renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;$('game').appendChild(renderer.domElement);
+ clock=new THREE.Clock();scene.add(new THREE.HemisphereLight(0x6b7788,0x10100d,.55));
+ const moon=new THREE.DirectionalLight(0x9aa7ba,.45);moon.position.set(-10,18,8);scene.add(moon);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(100,100),mat(0x171a18));ground.rotation.x=-Math.PI/2;ground.position.y=-.06;scene.add(ground);
+ // Village road
+ box(7,.08,80,mat(0x242523),0,.01,0);
+ for(let z=-35;z<35;z+=8){box(.12,.04,1.2,mat(0x66635b),0,.07,z);}
+ // Houses
+ buildHouse(-7,-12,.12);buildHouse(7,-20,Math.PI);buildHouse(-8,3,0);buildHouse(8,12,Math.PI);buildHouse(-7,25,.1);\n buildHouse(8,-4,Math.PI);buildHouse(-8,-25,.08);buildHouse(7,24,Math.PI);buildHouse(-13,-2,.15);buildHouse(13,4,Math.PI);buildHouse(-12,17,.1);buildHouse(12,-29,Math.PI);
+ // Police box and shrine landmarks
+ const police=box(4,2.8,3,mat(0x353a3a),-13,1.4,9);box(4.2,.18,3.2,mat(0x17191b),-13,2.85,9);
+ const shrine=box(3.5,.25,2,mat(0x4c2922),13,.4,27);box(.25,3,.25,mat(0x522c22),11.5,1.8,27);box(.25,3,.25,mat(0x522c22),14.5,1.8,27);box(3.4,.3,.3,mat(0x6a3327),13,3.2,27);
+ // Trees
+ for(let i=0;i<24;i++){let x=(i%2?1:-1)*(10+Math.random()*8),z=-34+Math.random()*68;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.18,.28,2,5),mat(0x29251f));trunk.position.set(x,1,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.7,4,5),mat(0x101914));crown.position.set(x,3.8,z);scene.add(crown);}
+ // Street lights
+ for(let z=-28;z<30;z+=14){const x=z%2? -4.8:4.8;box(.12,4,.12,mat(0x333638),x,2,z);const lamp=addLight(x,3.9,z,.55,10,0xffd7a0);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshBasicMaterial({color:0xffd6a0}));bulb.position.set(x,3.9,z);scene.add(bulb);}
+ // Car at spawn
+ const car= new THREE.Group();car.position.set(2,0,31);scene.add(car);
+ const cb=new THREE.Mesh(new THREE.BoxGeometry(2.3,.8,4),mat(0x252a2b));cb.position.y=.8;car.add(cb);
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(1.8,.75,2),mat(0x1a2022));roof.position.set(0,1.5,-.2);car.add(roof);
+ for(let x of [-.9,.9])for(let z of [-1.25,1.25]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.2,10),mat(0x080808));w.rotation.z=Math.PI/2;w.position.set(x,.4,z);car.add(w);}
+ // Interactable clues
+ addInteractable('民家の日記',new THREE.Vector3(-7,0,-8),2,()=>{if(!diary){diary=true;recognition+=8;status();openDoc('住民の日記','8月3日\\n最近、向かいの家に誰かが立っている。\\n\\n8月7日\\n昨夜、窓の外に顔があった。\\n\\n8月12日\\nあれは窓の外にいるのではない。\\nこちらが窓を見ているときだけ、あれがいる。');objective('駐在所か神社を調査する');msg('日記を入手した。');}else msg('日記はすでに確認した。');});
+ addInteractable('VHSテープ',new THREE.Vector3(7,0,-16),2,()=>{if(!tape){tape=true;recognition+=12;corruption+=5;status();openDoc('VHSテープ：1998年8月1日','映像には夜の住宅街が映っている。\\n撮影者が民家の前で立ち止まる。\\n2階の窓に、白い顔が見える。\\n\\n撮影者がカメラをズームする。\\n顔が少しだけ動く。\\n\\n映像の最後、撮影者の背後に同じ顔が現れた。');objective('怪異の痕跡を探す');msg('VHSテープを入手した。');}else msg('空のケースだけが残っている。');});
+ addInteractable('駐在所の報告書',new THREE.Vector3(-13,0,9),3,()=>{report=true;recognition+=5;status();openDoc('事件報告書','1996年、夜見ヶ丘地下施設にて職員7名が行方不明。\\n監視カメラには、職員とは別の正体不明の人物が映っていた。\\n\\n施設の入口は集落の外れ、山道の先にある。');objective('集落の外れを調べる');msg('地下施設の情報を入手した。');});
+ addInteractable('神社の石碑',new THREE.Vector3(13,0,27),3,()=>{recognition+=5;status();openDoc('石碑','見てはならぬ。\\n聞いてはならぬ。\\n記してはならぬ。\\n\\n石碑の裏側には、地下施設へ続く山道の方向を示す矢印が刻まれている。');objective('集落の外れへ向かう');});
+ // hidden path trigger at far road
+ addInteractable('山道へ続く道',new THREE.Vector3(0,0,-36),4,()=>{if(!diary||!tape||!report){msg('まだ調べていない場所がある。手掛かりを集めよう。');return;}if(!firstSeen){firstSeen=true;monsterActive=true;encounter=1;recognition+=20;corruption+=10;status();document.body.classList.add('encounter');msg('……窓の外に、何かいる。',5000);subtitle('「……なあ。あれ、人間か？」',5000);spawnMonster();objective('怪異から逃れ、山道へ進む');}else{if(encounter>0){$('end').style.display='flex';} }});
+ player=new THREE.Object3D();player.position.set(0,1.65,34);scene.add(player);player.add(camera);
+ const flashlight=new THREE.SpotLight(0xdde7ff,3.1,28,Math.PI/7,.5,1.4);flashlight.position.set(0,0,0);flashlight.target.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlight.target);
+ addInteractable('車',new THREE.Vector3(2,0,31),2,()=>msg('エンジンはかからない。ここから離れるしかない。'));
+}
+function addInteractable(name,pos,r,fn){
+ const marker=new THREE.Group();
+ const glow=new THREE.MeshBasicMaterial({color:0xe6c77a});
+ const core=new THREE.Mesh(new THREE.OctahedronGeometry(.22,0),glow);
+ core.position.y=1.9;marker.add(core);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.34,.025,6,18),new THREE.MeshBasicMaterial({color:0xf0dfaa}));
+ ring.position.y=1.9;ring.rotation.x=Math.PI/2;marker.add(ring);
+ const beam=new THREE.Mesh(new THREE.CylinderGeometry(.012,.09,.65,6),new THREE.MeshBasicMaterial({color:0xb79b60,transparent:true,opacity:.5}));
+ beam.position.y=1.35;marker.add(beam);
+ marker.position.set(pos.x,0,pos.z);scene.add(marker);
+ interactables.push({name,pos,r,fn,used:false,marker,core,ring});
+}
+function spawnMonster(){monster=makeMonster();monster.position.set(0,0,-20);scene.add(monster);monster.lookAt(player.position);}
+function nearest(){let best=null,dist=999;for(const it of interactables){const d=player.position.distanceTo(it.pos);if(d<it.r&&d<dist){best=it;dist=d;}}return best;}
+function interact(){const n=nearest();if(n){n.fn();return;}if(monsterActive&&monster){msg('息を殺して。あれに近づいてはいけない。');}else msg('調べられるものは近くにない。',1800);}
+$('act').addEventListener('click',interact);
+$('run').addEventListener('touchstart',e=>{e.preventDefault();running=true},{passive:false});$('run').addEventListener('touchend',()=>running=false);$('run').addEventListener('mousedown',()=>running=true);$('run').addEventListener('mouseup',()=>running=false);
+function update(dt){
+ if(!started)return;
+ const dir=new THREE.Vector3(move.x,0,-move.y);if(dir.length()>1)dir.normalize();
+ dir.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+ const speed=running?5.3:2.7;
+ player.position.addScaledVector(dir,speed*dt);
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-17,17);player.position.z=THREE.MathUtils.clamp(player.position.z,-40,38);
+ camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+ for(const it of interactables){
+   const md=player.position.distanceTo(it.pos);
+   it.marker.visible=md<18;
+   if(it.marker.visible){const pulse=1+Math.sin(performance.now()*.004+it.pos.x)*.12;it.core.scale.setScalar(pulse);it.ring.rotation.z=performance.now()*.0007;}
+ }
+ const n=nearest();$('prompt').style.display=n?'block':'none';$('prompt').textContent=n?'［調べる］ '+n.name:'';
+ if(monsterActive&&monster){
+   monsterTimer+=dt;
+   const toP=new THREE.Vector3(player.position.x-monster.position.x,0,player.position.z-monster.position.z);
+   const d=toP.length();
+   // The entity advances when the player is not looking directly at it.
+   const facing=new THREE.Vector3(0,0,-1).applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
+   const toward=toP.clone().normalize();const looking=facing.dot(toward)>.88;
+   if(!looking||d<7){monster.position.addScaledVector(toward,(d<5?1.1:2.0)*dt);}
+   monster.lookAt(player.position.x,1.4,player.position.z);
+   if(d<13){document.body.classList.add('encounter');corruption=Math.min(100,corruption+dt*1.8);if(Math.random()<.015)san=Math.max(0,san-1);status();}
+   if(d<4.2){msg('見つかった。',1600);subtitle('「……見つけた。」',1800);player.position.addScaledVector(toward,-2.5);san=Math.max(0,san-8);status();monster.position.set(0,0,-28); }
+   if(d>22&&firstSeen){document.body.classList.remove('encounter');}
+   // Escape trigger after encounter by reaching road near north edge
+   if(firstSeen&&player.position.z<-33&&d>8){encounter=2;objective('車へ戻る');msg('山道は塞がれている。車へ戻ろう。');}
+   if(encounter===2&&player.position.distanceTo(new THREE.Vector3(2,1.65,31))<4){$('end').style.display='flex';}
+ }
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.05);update(dt);renderer.render(scene,camera);}
+function resize(){if(!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));}
+addEventListener('resize',resize);
+$('start').onclick=()=>{$('menu').style.display='none';started=true;init();animate();msg('車から降りた。集落を調査しよう。',4500);};
+ // Touch joystick
+const stickArea=$('stickArea'),stick=$('stick');
+stickArea.addEventListener('touchstart',e=>{e.preventDefault();joyTouch=e.changedTouches[0].identifier;move={x:0,y:0};},{passive:false});
+stickArea.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)if(t.identifier===joyTouch){const r=stickArea.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=t.clientX-cx,dy=t.clientY-cy;const len=Math.hypot(dx,dy),max=42;if(len>max){dx*=max/len;dy*=max/len;}stick.style.transform=`translate(${dx}px,${dy}px)`;move={x:dx/max,y:-dy/max};}},{passive:false});
+function endJoy(e){for(const t of e.changedTouches)if(t.identifier===joyTouch){joyTouch=null;move={x:0,y:0};stick.style.transform='translate(0,0)';}}
+stickArea.addEventListener('touchend',endJoy);stickArea.addEventListener('touchcancel',endJoy);
+$('lookArea').addEventListener('touchstart',e=>{const t=e.changedTouches[0];lookTouch={id:t.identifier,x:t.clientX,y:t.clientY};},{passive:true});
+$('lookArea').addEventListener('touchmove',e=>{for(const t of e.changedTouches)if(lookTouch&&t.identifier===lookTouch.id){const dx=t.clientX-lookTouch.x,dy=t.clientY-lookTouch.y;yaw-=dx*.006;pitch-=dy*.004;pitch=THREE.MathUtils.clamp(pitch,-1.15,1.15);lookTouch.x=t.clientX;lookTouch.y=t.clientY;}},{passive:true});
+$('lookArea').addEventListener('touchend',e=>{for(const t of e.changedTouches)if(lookTouch&&t.identifier===lookTouch.id)lookTouch=null;});
+ // Keyboard fallback
+addEventListener('keydown',e=>{if(e.key==='w'||e.key==='ArrowUp')move.y=1;if(e.key==='s'||e.key==='ArrowDown')move.y=-1;if(e.key==='a'||e.key==='ArrowLeft')move.x=-1;if(e.key==='d'||e.key==='ArrowRight')move.x=1;if(e.key==='Shift')running=true;if(e.key==='e'||e.key===' ')interact();});
+addEventListener('keyup',e=>{if(['w','s','ArrowUp','ArrowDown'].includes(e.key))move.y=0;if(['a','d','ArrowLeft','ArrowRight'].includes(e.key))move.x=0;if(e.key==='Shift')running=false;});
+})();
+</script>
+</body></html>
